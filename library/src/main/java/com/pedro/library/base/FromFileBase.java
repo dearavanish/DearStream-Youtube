@@ -200,6 +200,30 @@ public abstract class FromFileBase {
     return prepareVideo(context, uri, bitRate, rotation, -1, -1);
   }
 
+  /**
+   * Prepare video from Uri with an explicit target output resolution (e.g., 480p, 720p, 1080p in
+   * landscape or portrait). Requires GlStreamInterface / OpenGlView (constructed with Context or
+   * OpenGlView) so decoded frames are hardware-scaled to the target encoder surface.
+   */
+  public boolean prepareVideo(Context context, Uri uri, int targetWidth, int targetHeight,
+      int bitRate, int rotation) throws IOException {
+    if (!videoDecoder.initExtractor(context, uri)) return false;
+    int width = targetWidth > 0 ? targetWidth : videoDecoder.getWidth();
+    int height = targetHeight > 0 ? targetHeight : videoDecoder.getHeight();
+    // Ensure even dimensions as required by MediaCodec VideoEncoder
+    width = width - (width % 2);
+    height = height - (height % 2);
+    int sourceFps = videoDecoder.getFps();
+    int fps = sourceFps > 0 ? Math.min(sourceFps, 60) : 30;
+    boolean result = videoEncoder.prepareVideoEncoder(width, height, fps, bitRate, rotation, 2,
+        FormatVideoEncoder.SURFACE, -1, -1);
+    if (!result) return false;
+    result = videoDecoder.prepareVideo(videoEncoder.getInputSurface());
+    videoEnabled = result;
+    forceFpsLimit(true);
+    return result;
+  }
+
   public boolean prepareVideo(Context context, Uri uri) throws IOException {
     return prepareVideo(context, uri, 1200 * 1024, 0);
   }
