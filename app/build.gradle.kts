@@ -6,7 +6,7 @@ plugins {
 
 android {
   namespace = "com.deardecoder.decoderstream"
-  compileSdk = 37
+  compileSdk {     version = release(37) {         minorApiLevel = 1     } }
 
   defaultConfig {
     applicationId = "com.deardecoder.decoderstream"
